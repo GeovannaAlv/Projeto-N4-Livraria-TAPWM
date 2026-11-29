@@ -1,47 +1,46 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_URL, COR, nomesStatus } from '../config';
+import { useNavigate, useParams } from 'react-router-dom';
+import { API_URL, cabecalho } from '../config.js';
 
-export default function LivroForm({ route, navigation }) {
-  const id = route.params ? route.params.id : null; 
+export default function LivroForm() {
+  const { id } = useParams();
+  const navigate = useNavigate();
   const [titulo, setTitulo] = useState('');
   const [autor, setAutor] = useState('');
   const [genero, setGenero] = useState('');
   const [status, setStatus] = useState('quero_ler');
-  const [nota, setNota] = useState(null);
+  const [nota, setNota] = useState('');
   const [resenha, setResenha] = useState('');
   const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (id) {
-      carregarLivro();
+      fetch(API_URL + '/livros/' + id, { headers: cabecalho() })
+        .then((r) => r.json())
+        .then((livro) => {
+          setTitulo(livro.titulo);
+          setAutor(livro.autor);
+          setGenero(livro.genero || '');
+          setStatus(livro.status);
+          setNota(livro.nota === null ? '' : livro.nota);
+          setResenha(livro.resenha || '');
+        });
     }
-  }, []);
+  }, [id]);
 
-  async function carregarLivro() {
-    const token = await AsyncStorage.getItem('token');
-    const resposta = await fetch(API_URL + '/livros/' + id, {
-      headers: { Authorization: 'Bearer ' + token },
-    });
-    const livro = await resposta.json();
-    setTitulo(livro.titulo);
-    setAutor(livro.autor);
-    setGenero(livro.genero || '');
-    setStatus(livro.status);
-    setNota(livro.nota);
-    setResenha(livro.resenha || '');
-  }
-
-  async function salvar() {
+  async function salvar(e) {
+    e.preventDefault();
+    if (salvando) return;
     setErro('');
-    const token = await AsyncStorage.getItem('token');
+    setSalvando(true);
+
     const livro = {
       titulo: titulo,
       autor: autor,
       genero: genero || null,
       status: status,
-      nota: nota,
+      nota: nota === '' ? null : Number(nota),
       resenha: resenha || null,
     };
 
@@ -51,97 +50,60 @@ export default function LivroForm({ route, navigation }) {
     try {
       const resposta = await fetch(url, {
         method: metodo,
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        headers: cabecalho(),
         body: JSON.stringify(livro),
       });
       if (!resposta.ok) {
         const dados = await resposta.json();
         setErro(dados.erro);
+        setSalvando(false);
         return;
       }
-      navigation.goBack();
+      navigate('/');
     } catch (err) {
       setErro('Não foi possível conectar na API');
+      setSalvando(false);
     }
   }
 
-  function botaoOpcao(selecionado, texto, aoClicar) {
-    return (
-      <TouchableOpacity
-        key={texto}
-        style={[estilos.opcao, selecionado && estilos.opcaoAtiva]}
-        onPress={aoClicar}
-      >
-        <Text style={selecionado ? estilos.opcaoTextoAtivo : estilos.opcaoTexto}>{texto}</Text>
-      </TouchableOpacity>
-    );
-  }
-
   return (
-    <ScrollView style={estilos.tela} keyboardShouldPersistTaps="handled">
-      {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
+    <form className="caixa pequena" onSubmit={salvar}>
+      <h2>{id ? 'Editar livro' : 'Novo livro'}</h2>
+      {erro && <p className="erro">{erro}</p>}
 
-      <Text style={estilos.label}>Título</Text>
-      <TextInput style={estilos.input} value={titulo} onChangeText={setTitulo} />
+      <label>Título</label>
+      <input value={titulo} onChange={(e) => setTitulo(e.target.value)} required />
 
-      <Text style={estilos.label}>Autor</Text>
-      <TextInput style={estilos.input} value={autor} onChangeText={setAutor} />
+      <label>Autor</label>
+      <input value={autor} onChange={(e) => setAutor(e.target.value)} required />
 
-      <Text style={estilos.label}>Gênero</Text>
-      <TextInput style={estilos.input} value={genero} onChangeText={setGenero} />
+      <label>Gênero</label>
+      <input value={genero} onChange={(e) => setGenero(e.target.value)} />
 
-      <Text style={estilos.label}>Status</Text>
-      <ScrollView horizontal>
-        {Object.keys(nomesStatus).map((chave) =>
-          botaoOpcao(status === chave, nomesStatus[chave], () => setStatus(chave))
-        )}
-      </ScrollView>
+      <label>Status</label>
+      <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        <option value="quero_ler">Quero ler</option>
+        <option value="lendo">Lendo</option>
+        <option value="lido">Lido</option>
+      </select>
 
-      <Text style={estilos.label}>Nota</Text>
-      <ScrollView horizontal>
-        {botaoOpcao(nota === null, 'Sem nota', () => setNota(null))}
-        {[0, 1, 2, 3, 4, 5].map((n) => botaoOpcao(nota === n, String(n), () => setNota(n)))}
-      </ScrollView>
+      <label>Nota</label>
+      <select value={nota} onChange={(e) => setNota(e.target.value)}>
+        <option value="">Sem nota</option>
+        <option value="0">0</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+      </select>
 
-      <Text style={estilos.label}>Resenha</Text>
-      <TextInput
-        style={[estilos.input, { height: 110, textAlignVertical: 'top' }]}
-        multiline
-        value={resenha}
-        onChangeText={setResenha}
-      />
+      <label>Resenha</label>
+      <textarea rows="5" value={resenha} onChange={(e) => setResenha(e.target.value)} />
 
-      <TouchableOpacity style={estilos.botao} onPress={salvar}>
-        <Text style={estilos.textoBotao}>Salvar</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      <button className="botao" disabled={salvando}>
+        {salvando ? 'Salvando...' : 'Salvar'}
+      </button>
+    </form>
   );
 }
-
-const estilos = StyleSheet.create({
-  tela: { flex: 1, padding: 16, backgroundColor: '#f4f1ec' },
-  label: { marginTop: 12, marginBottom: 4, color: '#6f665e' },
-  input: {
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-  },
-  opcao: {
-    borderWidth: 1,
-    borderColor: COR,
-    borderRadius: 20,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    marginRight: 8,
-    backgroundColor: 'white',
-  },
-  opcaoAtiva: { backgroundColor: COR },
-  opcaoTexto: { color: COR },
-  opcaoTextoAtivo: { color: 'white' },
-  botao: { backgroundColor: COR, padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 24, marginBottom: 40 },
-  textoBotao: { color: 'white', fontSize: 16, fontWeight: 'bold' },
-  erro: { backgroundColor: '#fdecea', color: '#b3261e', padding: 10, borderRadius: 8 },
-});

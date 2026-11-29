@@ -1,32 +1,24 @@
-import { useCallback, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_URL, COR, nomesStatus, mostrarNota } from '../config';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { API_URL, cabecalho, nomesStatus, mostrarNota } from '../config.js';
 
-export default function Livros({ navigation }) {
+export default function Livros() {
   const [livros, setLivros] = useState([]);
   const [busca, setBusca] = useState('');
   const [status, setStatus] = useState('');
+  const [genero, setGenero] = useState('');
   const [erro, setErro] = useState('');
 
-  useFocusEffect(
-    useCallback(() => {
-      carregar();
-    }, [busca, status])
-  );
+  useEffect(() => {
+    carregar();
+  }, [busca, status, genero]);
 
   async function carregar() {
-    const token = await AsyncStorage.getItem('token');
-    const url = API_URL + '/livros?busca=' + encodeURIComponent(busca) + '&status=' + status;
+    const url = API_URL + '/livros?busca=' + encodeURIComponent(busca) +
+      '&status=' + status + '&genero=' + encodeURIComponent(genero);
     try {
-      const resposta = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+      const resposta = await fetch(url, { headers: cabecalho() });
       const dados = await resposta.json();
-      if (resposta.status === 401) {
-        await AsyncStorage.removeItem('token');
-        navigation.replace('Login');
-        return;
-      }
       if (!resposta.ok) {
         setErro(dados.erro);
         return;
@@ -38,93 +30,48 @@ export default function Livros({ navigation }) {
     }
   }
 
-  async function sair() {
-    await AsyncStorage.removeItem('token');
-    navigation.replace('Login');
-  }
-
-  function botaoFiltro(valor, texto) {
-    return (
-      <TouchableOpacity
-        style={[estilos.filtro, status === valor && estilos.filtroAtivo]}
-        onPress={() => setStatus(valor)}
-      >
-        <Text style={status === valor ? estilos.filtroTextoAtivo : estilos.filtroTexto}>{texto}</Text>
-      </TouchableOpacity>
-    );
+  async function remover(id) {
+    if (!window.confirm('Remover este livro?')) return;
+    await fetch(API_URL + '/livros/' + id, { method: 'DELETE', headers: cabecalho() });
+    carregar();
   }
 
   return (
-    <View style={estilos.tela}>
-      <View style={estilos.topo}>
-        <TouchableOpacity style={estilos.botao} onPress={() => navigation.navigate('LivroForm')}>
-          <Text style={estilos.textoBotao}>+ Novo livro</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={sair}>
-          <Text style={estilos.sair}>Sair</Text>
-        </TouchableOpacity>
-      </View>
+    <div>
+      <h2>Meus livros</h2>
 
-      <TextInput
-        style={estilos.input}
-        placeholder="Buscar por título ou autor"
-        value={busca}
-        onChangeText={setBusca}
-      />
+      <div className="filtros">
+        <input
+          placeholder="Buscar por título ou autor"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Todos os status</option>
+          <option value="quero_ler">Quero ler</option>
+          <option value="lendo">Lendo</option>
+          <option value="lido">Lido</option>
+        </select>
+        <input placeholder="Gênero" value={genero} onChange={(e) => setGenero(e.target.value)} />
+      </div>
 
-      <View style={estilos.filtros}>
-        {botaoFiltro('', 'Todos')}
-        {botaoFiltro('quero_ler', 'Quero ler')}
-        {botaoFiltro('lendo', 'Lendo')}
-        {botaoFiltro('lido', 'Lido')}
-      </View>
+      {erro && <p className="erro">{erro}</p>}
+      {livros.length === 0 && !erro && <p>Nenhum livro encontrado.</p>}
 
-      {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
-
-      <FlatList
-        data={livros}
-        keyExtractor={(item) => String(item.id)}
-        ListEmptyComponent={<Text style={estilos.vazio}>Nenhum livro encontrado.</Text>}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={estilos.card}
-            onPress={() => navigation.navigate('LivroDetalhe', { id: item.id })}
-          >
-            <Text style={estilos.status}>{nomesStatus[item.status]}</Text>
-            <Text style={estilos.titulo}>{item.titulo}</Text>
-            <Text>{item.autor}</Text>
-            <Text style={estilos.nota}>{mostrarNota(item.nota)}</Text>
-          </TouchableOpacity>
-        )}
-      />
-    </View>
+      <div className="lista">
+        {livros.map((livro) => (
+          <div className="caixa" key={livro.id}>
+            <small>{nomesStatus[livro.status]}</small>
+            <h3><Link to={'/livros/' + livro.id}>{livro.titulo}</Link></h3>
+            <p>{livro.autor}</p>
+            {livro.genero && <p className="cinza">{livro.genero}</p>}
+            <p className="estrelas">{mostrarNota(livro.nota)}</p>
+            <Link to={'/livros/' + livro.id + '/editar'} className="botao">Editar</Link>
+            {' '}
+            <button className="botao vermelho" onClick={() => remover(livro.id)}>Remover</button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
-
-const estilos = StyleSheet.create({
-  tela: { flex: 1, padding: 12, backgroundColor: '#f4f1ec' },
-  topo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  botao: { backgroundColor: COR, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8 },
-  textoBotao: { color: 'white', fontWeight: 'bold' },
-  sair: { color: COR, fontWeight: 'bold' },
-  input: {
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  filtro: { borderWidth: 1, borderColor: COR, borderRadius: 20, paddingVertical: 5, paddingHorizontal: 12 },
-  filtroAtivo: { backgroundColor: COR },
-  filtroTexto: { color: COR },
-  filtroTextoAtivo: { color: 'white' },
-  card: { backgroundColor: 'white', padding: 14, borderRadius: 10, marginBottom: 10 },
-  status: { fontSize: 12, color: '#6f665e' },
-  titulo: { fontSize: 18, fontWeight: 'bold' },
-  nota: { color: '#c58b00', marginTop: 4 },
-  vazio: { textAlign: 'center', marginTop: 30, color: '#6f665e' },
-  erro: { backgroundColor: '#fdecea', color: '#b3261e', padding: 10, borderRadius: 8, marginBottom: 10 },
-});

@@ -102,16 +102,35 @@ app.post('/livros', autenticar, (req, res) => {
 });
 
 app.put('/livros/:id', autenticar, (req, res) => {
-  const atual = db.prepare('SELECT * FROM livros WHERE id = ? AND usuario_id = ?')
-    .get(req.params.id, req.usuario.id);
-  if (!atual) return res.status(404).json({ erro: 'Livro não encontrado' });
-  const erro = validarLivro(req.body || {}, true);
-  if (erro) return res.status(400).json({ erro });
-  const novo = { ...atual, ...req.body };
-  db.prepare(
-    'UPDATE livros SET titulo=?, autor=?, genero=?, status=?, nota=?, resenha=? WHERE id=?'
-  ).run(novo.titulo, novo.autor, novo.genero, novo.status, novo.nota, novo.resenha, atual.id);
-  res.json(db.prepare('SELECT * FROM livros WHERE id = ?').get(atual.id));
+function semAcento(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+app.get('/livros', autenticar, (req, res) => {
+  const { status, genero, busca } = req.query;
+  let sql = 'SELECT * FROM livros WHERE usuario_id = ?';
+  const params = [req.usuario.id];
+  if (status) { sql += ' AND status = ?'; params.push(status); }
+  sql += ' ORDER BY id DESC';
+
+  let lista = db.prepare(sql).all(...params);
+
+  if (genero) {
+    const g = semAcento(genero);
+    lista = lista.filter((l) => semAcento(l.genero).includes(g));
+  }
+  if (busca) {
+    const b = semAcento(busca);
+    lista = lista.filter(
+      (l) => semAcento(l.titulo).includes(b) || semAcento(l.autor).includes(b)
+    );
+  }
+
+  res.json(lista);
+});
 });
 
 app.delete('/livros/:id', autenticar, (req, res) => {
