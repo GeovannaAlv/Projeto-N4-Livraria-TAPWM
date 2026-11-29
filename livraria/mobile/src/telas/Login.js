@@ -34,7 +34,7 @@ export default function Login({ navigation }) {
 
       {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
 
-      <TextInput
+      <TextInput placeholderTextColor="#888"
         style={estilos.input}
         placeholder="Email"
         autoCapitalize="none"
@@ -42,7 +42,7 @@ export default function Login({ navigation }) {
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
+      <TextInput placeholderTextColor="#888"
         style={estilos.input}
         placeholder="Senha"
         secureTextEntry
@@ -65,6 +65,9 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#f4f1ec' },
   titulo: { fontSize: 30, fontWeight: 'bold', textAlign: 'center', color: COR, marginBottom: 24 },
   input: {
+    color: '#2b2622',
+    color: '#2b2622',
+    color: '#2b2622',
     backgroundColor: 'white',
     borderWidth: 1,
     borderColor: '#ccc',

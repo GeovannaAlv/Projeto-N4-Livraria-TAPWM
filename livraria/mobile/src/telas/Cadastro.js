@@ -37,8 +37,8 @@ export default function Cadastro({ navigation }) {
       {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
       {sucesso !== '' && <Text style={estilos.sucesso}>{sucesso}</Text>}
 
-      <TextInput style={estilos.input} placeholder="Nome completo" value={nome} onChangeText={setNome} />
-      <TextInput
+      <TextInput placeholderTextColor="#888" style={estilos.input} placeholder="Nome completo" value={nome} onChangeText={setNome} />
+      <TextInput placeholderTextColor="#888"
         style={estilos.input}
         placeholder="Email"
         autoCapitalize="none"
@@ -46,7 +46,7 @@ export default function Cadastro({ navigation }) {
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
+      <TextInput placeholderTextColor="#888"
         style={estilos.input}
         placeholder="Senha (mínimo 6 caracteres)"
         secureTextEntry
@@ -68,6 +68,9 @@ export default function Cadastro({ navigation }) {
 const estilos = StyleSheet.create({
   tela: { flex: 1, padding: 24, backgroundColor: '#f4f1ec' },
   input: {
+    color: '#2b2622',
+    color: '#2b2622',
+    color: '#2b2622',
     backgroundColor: 'white',
     borderWidth: 1,
     borderColor: '#ccc',

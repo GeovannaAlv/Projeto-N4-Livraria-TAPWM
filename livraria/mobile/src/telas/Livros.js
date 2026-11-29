@@ -65,7 +65,7 @@ export default function Livros({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      <TextInput
+      <TextInput placeholderTextColor="#888"
         style={estilos.input}
         placeholder="Buscar por título ou autor"
         value={busca}
@@ -108,6 +108,9 @@ const estilos = StyleSheet.create({
   textoBotao: { color: 'white', fontWeight: 'bold' },
   sair: { color: COR, fontWeight: 'bold' },
   input: {
+    color: '#2b2622',
+    color: '#2b2622',
+    color: '#2b2622',
     backgroundColor: 'white',
     borderWidth: 1,
     borderColor: '#ccc',

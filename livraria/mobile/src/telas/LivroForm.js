@@ -88,13 +88,13 @@ export default function LivroForm({ route, navigation }) {
       {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
 
       <Text style={estilos.label}>Título</Text>
-      <TextInput style={estilos.input} value={titulo} onChangeText={setTitulo} />
+      <TextInput placeholderTextColor="#888" style={estilos.input} value={titulo} onChangeText={setTitulo} />
 
       <Text style={estilos.label}>Autor</Text>
-      <TextInput style={estilos.input} value={autor} onChangeText={setAutor} />
+      <TextInput placeholderTextColor="#888" style={estilos.input} value={autor} onChangeText={setAutor} />
 
       <Text style={estilos.label}>Gênero</Text>
-      <TextInput style={estilos.input} value={genero} onChangeText={setGenero} />
+      <TextInput placeholderTextColor="#888" style={estilos.input} value={genero} onChangeText={setGenero} />
 
       <Text style={estilos.label}>Status</Text>
       <ScrollView horizontal>
@@ -110,7 +110,7 @@ export default function LivroForm({ route, navigation }) {
       </ScrollView>
 
       <Text style={estilos.label}>Resenha</Text>
-      <TextInput
+      <TextInput placeholderTextColor="#888"
         style={[estilos.input, { height: 110, textAlignVertical: 'top' }]}
         multiline
         value={resenha}
@@ -132,6 +132,9 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, padding: 16, backgroundColor: '#f4f1ec' },
   label: { marginTop: 12, marginBottom: 4, color: '#6f665e' },
   input: {
+    color: '#2b2622',
+    color: '#2b2622',
+    color: '#2b2622',
     backgroundColor: 'white',
     borderWidth: 1,
     borderColor: '#ccc',

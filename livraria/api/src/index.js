@@ -17,9 +17,16 @@ const publico = (u) => ({
   id: u.id, nome: u.nome, email: u.email, role: u.role, aprovado: !!u.aprovado,
 });
 
+function semAcento(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 app.get('/', (_req, res) => res.json({ api: 'Livraria API', status: 'ok' }));
 
-/* AUTH  */
+/* AUTH */
 app.post('/auth/register', (req, res) => {
   const { nome, email, senha } = req.body || {};
   if (!nome || !email || !senha) {
@@ -56,7 +63,7 @@ app.get('/auth/me', autenticar, (req, res) => {
   res.json(publico(u));
 });
 
-/* LIVROS */
+/* LIVRO */
 function validarLivro(b, parcial = false) {
   if (!parcial || b.titulo !== undefined) if (!b.titulo?.trim()) return 'Título é obrigatório';
   if (!parcial || b.autor !== undefined) if (!b.autor?.trim()) return 'Autor é obrigatório';
@@ -68,45 +75,6 @@ function validarLivro(b, parcial = false) {
     if (!Number.isInteger(n) || n < 0 || n > 5) return 'Nota deve ser um inteiro de 0 a 5';
   }
   return null;
-}
-
-app.get('/livros', autenticar, (req, res) => {
-  const { status, genero, busca } = req.query;
-  let sql = 'SELECT * FROM livros WHERE usuario_id = ?';
-  const params = [req.usuario.id];
-  if (status) { sql += ' AND status = ?'; params.push(status); }
-  if (genero) { sql += ' AND genero = ?'; params.push(genero); }
-  if (busca) {
-    sql += ' AND (titulo LIKE ? OR autor LIKE ?)';
-    params.push(`%${busca}%`, `%${busca}%`);
-  }
-  sql += ' ORDER BY id DESC';
-  res.json(db.prepare(sql).all(...params));
-});
-
-app.get('/livros/:id', autenticar, (req, res) => {
-  const livro = db.prepare('SELECT * FROM livros WHERE id = ? AND usuario_id = ?')
-    .get(req.params.id, req.usuario.id);
-  if (!livro) return res.status(404).json({ erro: 'Livro não encontrado' });
-  res.json(livro);
-});
-
-app.post('/livros', autenticar, (req, res) => {
-  const erro = validarLivro(req.body || {});
-  if (erro) return res.status(400).json({ erro });
-  const { titulo, autor, genero = null, status = 'quero_ler', nota = null, resenha = null } = req.body;
-  const info = db.prepare(
-    'INSERT INTO livros (usuario_id, titulo, autor, genero, status, nota, resenha) VALUES (?,?,?,?,?,?,?)'
-  ).run(req.usuario.id, titulo.trim(), autor.trim(), genero, status, nota, resenha);
-  res.status(201).json(db.prepare('SELECT * FROM livros WHERE id = ?').get(info.lastInsertRowid));
-});
-
-app.put('/livros/:id', autenticar, (req, res) => {
-function semAcento(texto) {
-  return String(texto || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
 }
 
 app.get('/livros', autenticar, (req, res) => {
@@ -131,6 +99,51 @@ app.get('/livros', autenticar, (req, res) => {
 
   res.json(lista);
 });
+
+app.get('/livros/:id', autenticar, (req, res) => {
+  const livro = db.prepare('SELECT * FROM livros WHERE id = ? AND usuario_id = ?')
+    .get(req.params.id, req.usuario.id);
+  if (!livro) return res.status(404).json({ erro: 'Livro não encontrado' });
+  res.json(livro);
+});
+
+app.post('/livros', autenticar, (req, res) => {
+  const erro = validarLivro(req.body || {});
+  if (erro) return res.status(400).json({ erro });
+  const { titulo, autor, genero = null, status = 'quero_ler', nota = null, resenha = null } = req.body;
+  const info = db.prepare(
+    'INSERT INTO livros (usuario_id, titulo, autor, genero, status, nota, resenha) VALUES (?,?,?,?,?,?,?)'
+  ).run(req.usuario.id, titulo.trim(), autor.trim(), genero, status, nota, resenha);
+  res.status(201).json(db.prepare('SELECT * FROM livros WHERE id = ?').get(info.lastInsertRowid));
+});
+
+app.put('/livros/:id', autenticar, (req, res) => {
+  try {
+    const atual = db.prepare('SELECT * FROM livros WHERE id = ? AND usuario_id = ?')
+      .get(req.params.id, req.usuario.id);
+    if (!atual) return res.status(404).json({ erro: 'Livro não encontrado' });
+
+    const erro = validarLivro(req.body || {}, true);
+    if (erro) return res.status(400).json({ erro });
+
+    const novo = { ...atual, ...req.body };
+    db.prepare(
+      'UPDATE livros SET titulo=?, autor=?, genero=?, status=?, nota=?, resenha=? WHERE id=?'
+    ).run(
+      novo.titulo,
+      novo.autor,
+      novo.genero ?? null,
+      novo.status,
+      novo.nota ?? null,
+      novo.resenha ?? null,
+      atual.id
+    );
+
+    res.json(db.prepare('SELECT * FROM livros WHERE id = ?').get(atual.id));
+  } catch (err) {
+    console.error('Erro ao editar livro:', err);
+    res.status(500).json({ erro: 'Erro ao editar livro' });
+  }
 });
 
 app.delete('/livros/:id', autenticar, (req, res) => {
@@ -140,7 +153,7 @@ app.delete('/livros/:id', autenticar, (req, res) => {
   res.status(204).end();
 });
 
-/*  ADMIN  */
+/* ADMIN */
 app.get('/admin/usuarios', autenticar, apenasAdmin, (_req, res) => {
   const lista = db.prepare('SELECT * FROM usuarios ORDER BY aprovado ASC, id DESC').all();
   res.json(lista.map(publico));
@@ -168,7 +181,7 @@ app.get('/admin/livros', autenticar, apenasAdmin, (_req, res) => {
   ).all());
 });
 
-/* 404 e erros */
+/* 404 e erros  */
 app.use((_req, res) => res.status(404).json({ erro: 'Rota não encontrada' }));
 app.use((err, _req, res, _next) => {
   console.error(err);
