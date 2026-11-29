@@ -12,3 +12,5 @@ Projeto da disciplina: site em React + aplicativo em React Native + API própria
 | Pasta     | O que é            | Tecnologias                   |
 |-----------|--------------------|-------------------------------|
 | api/      | API REST           | Node.js, Express, SQLite, JWT |
+| web/      | Site               | React, Vite, React Router     |
+| mobile/   | Aplicativo Android | React Native, Expo            |
