@@ -6,12 +6,11 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    
     "ios": {
       "supportsTablet": true
     },
     "android": {
-    "package": "com.n4.projeto.livraria",
+      "package": "com.n4.projeto.livraria",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -24,6 +23,12 @@
     },
     "plugins": [
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c94e5535-1c8a-427d-9955-ce5402a0602f"
+      }
+    },
+    "owner": "geovannaalv"
   }
 }

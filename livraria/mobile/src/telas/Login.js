@@ -30,7 +30,7 @@ export default function Login({ navigation }) {
 
   return (
     <View style={estilos.tela}>
-      <Text style={estilos.titulo}>📚 Livraria</Text>
+      <Text style={estilos.titulo}>Livraria</Text>
 
       {erro !== '' && <Text style={estilos.erro}>{erro}</Text>}
 

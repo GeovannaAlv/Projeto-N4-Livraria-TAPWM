@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL, COR, nomesStatus } from '../config';
 
 export default function LivroForm({ route, navigation }) {
-  const id = route.params ? route.params.id : null; // se tiver id é edição
+  const id = route.params ? route.params.id : null; 
   const [titulo, setTitulo] = useState('');
   const [autor, setAutor] = useState('');
   const [genero, setGenero] = useState('');
@@ -12,6 +12,7 @@ export default function LivroForm({ route, navigation }) {
   const [nota, setNota] = useState(null);
   const [resenha, setResenha] = useState('');
   const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -34,7 +35,10 @@ export default function LivroForm({ route, navigation }) {
   }
 
   async function salvar() {
+    if (salvando) return; 
     setErro('');
+    setSalvando(true);
+
     const token = await AsyncStorage.getItem('token');
     const livro = {
       titulo: titulo,
@@ -57,11 +61,13 @@ export default function LivroForm({ route, navigation }) {
       if (!resposta.ok) {
         const dados = await resposta.json();
         setErro(dados.erro);
+        setSalvando(false);
         return;
       }
-      navigation.goBack();
+      navigation.navigate('Livros');
     } catch (err) {
       setErro('Não foi possível conectar na API');
+      setSalvando(false);
     }
   }
 
@@ -111,8 +117,12 @@ export default function LivroForm({ route, navigation }) {
         onChangeText={setResenha}
       />
 
-      <TouchableOpacity style={estilos.botao} onPress={salvar}>
-        <Text style={estilos.textoBotao}>Salvar</Text>
+      <TouchableOpacity
+        style={[estilos.botao, salvando && { opacity: 0.6 }]}
+        onPress={salvar}
+        disabled={salvando}
+      >
+        <Text style={estilos.textoBotao}>{salvando ? 'Salvando...' : 'Salvar'}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
